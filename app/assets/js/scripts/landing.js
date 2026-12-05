@@ -586,6 +586,7 @@ async function dlAsync(login = true) {
 
     loggerLaunchSuite.info('Validating files.')
     setLaunchDetails(Lang.queryJS('landing.dlAsync.validatingFileIntegrity'))
+    if(hasRPC) DiscordWrapper.updateDetails('Prüft Modpack-Dateien…')
     let invalidFileCount = 0
     try {
         invalidFileCount = await fullRepairModule.verifyFiles(percent => {
@@ -602,6 +603,7 @@ async function dlAsync(login = true) {
     if(invalidFileCount > 0) {
         loggerLaunchSuite.info('Downloading files.')
         setLaunchDetails(Lang.queryJS('landing.dlAsync.downloadingFiles'))
+        if(hasRPC) DiscordWrapper.updateDetails('Lädt Modpack-Updates…')
         setLaunchPercentage(0)
         try {
             await fullRepairModule.download(percent => {
@@ -700,18 +702,16 @@ async function dlAsync(login = true) {
 
             setLaunchDetails(Lang.queryJS('landing.dlAsync.doneEnjoyServer'))
 
-            // Init Discord Hook
+            // Init or update Discord Hook
             if(distro.rawDistribution.discord != null && serv.rawServer.discord != null){
-                DiscordWrapper.initRPC(distro.rawDistribution.discord, serv.rawServer.discord)
+                DiscordWrapper.initRPC(distro.rawDistribution.discord, serv.rawServer.discord, Lang.queryJS('discord.waiting'))
                 hasRPC = true
             }
 
             proc.on('close', (code, _signal) => {
                 loggerLaunchSuite.info(`Game process exited with code ${code}.`)
                 if(hasRPC){
-                    loggerLaunchSuite.info('Shutting down Discord Rich Presence..')
-                    DiscordWrapper.shutdownRPC()
-                    hasRPC = false
+                    DiscordWrapper.updateDetails('Im Create Bessen Launcher')
                 }
                 proc = null
                 setGameRunningState(false)
@@ -730,6 +730,12 @@ async function dlAsync(login = true) {
     }
 
 }
+
+window.addEventListener('beforeunload', () => {
+    if(hasRPC){
+        DiscordWrapper.shutdownRPC()
+    }
+})
 
 /**
  * News Loading Functions

@@ -9,8 +9,19 @@ const Lang = require('./langloader')
 
 let client
 let activity
+let isReady = false
 
 exports.initRPC = function(genSettings, servSettings, initialDetails = Lang.queryJS('discord.waiting')){
+    if(client != null){
+        activity.details = initialDetails
+        activity.state = Lang.queryJS('discord.state', {shortId: servSettings.shortId})
+        if(isReady){
+            client.setActivity(activity).catch(() => {})
+        }
+        return
+    }
+
+    isReady = false
     client = new Client({ transport: 'ipc' })
 
     activity = {
@@ -31,8 +42,9 @@ exports.initRPC = function(genSettings, servSettings, initialDetails = Lang.quer
     }
 
     client.on('ready', () => {
+        isReady = true
         logger.info('Discord RPC Connected')
-        client.setActivity(activity)
+        client.setActivity(activity).catch(() => {})
     })
     
     client.login({clientId: genSettings.clientId}).catch(error => {
@@ -41,19 +53,24 @@ exports.initRPC = function(genSettings, servSettings, initialDetails = Lang.quer
         } else {
             logger.info('Unable to initialize Discord Rich Presence: ' + error.message, error)
         }
+        client = null
+        isReady = false
     })
 }
 
 exports.updateDetails = function(details){
-    if(!client || !activity) return
+    if(!activity) return
     activity.details = details
-    client.setActivity(activity).catch(() => {})
+    if(client && isReady){
+        client.setActivity(activity).catch(() => {})
+    }
 }
 
 exports.shutdownRPC = function(){
     if(!client) return
-    client.clearActivity()
-    client.destroy()
+    isReady = false
+    try { client.clearActivity() } catch(_e) {}
+    try { client.destroy() } catch(_e) {}
     client = null
     activity = null
 }

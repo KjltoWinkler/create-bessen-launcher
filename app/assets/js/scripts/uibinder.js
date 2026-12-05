@@ -102,7 +102,12 @@ async function showMainUI(data){
     }
 
     await prepareSettings(true)
-    updateSelectedServer(data.getServerById(ConfigManager.getSelectedServer()))
+    const initialServer = data.getServerById(ConfigManager.getSelectedServer())
+    updateSelectedServer(initialServer)
+    if(data.rawDistribution.discord != null && initialServer?.rawServer.discord != null){
+        DiscordWrapper.initRPC(data.rawDistribution.discord, initialServer.rawServer.discord, 'Im Create Bessen Launcher')
+        hasRPC = true
+    }
     refreshServerStatus()
     setTimeout(() => {
         document.getElementById('frameBar').style.backgroundColor = 'rgba(0, 0, 0, 0.5)'
