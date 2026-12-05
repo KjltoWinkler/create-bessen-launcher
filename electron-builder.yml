@@ -1,5 +1,5 @@
-appId: 'helioslauncher'
-productName: 'Helios Launcher'
+appId: 'create-bessen-launcher'
+productName: 'Create Bessen Launcher'
 artifactName: '${productName}-setup-${version}.${ext}'
 
 copyright: 'Copyright © 2018-2026 Daniel Scalzi'
@@ -15,6 +15,7 @@ extraResources:
 
 # Windows Configuration
 win: 
+  icon: 'app/assets/images/SealCircle.ico'
   target: 
     - target: 'nsis'
       arch: 'x64'

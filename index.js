@@ -238,8 +238,10 @@ function createWindow() {
     })
     remoteMain.enable(win.webContents)
 
+    const bgFiles = fs.readdirSync(path.join(__dirname, 'app', 'assets', 'images', 'backgrounds'))
+        .filter(f => /\.(png|jpe?g|webp)$/i.test(f))
     const data = {
-        bkid: Math.floor((Math.random() * fs.readdirSync(path.join(__dirname, 'app', 'assets', 'images', 'backgrounds')).length)),
+        bkid: bgFiles[Math.floor(Math.random() * bgFiles.length)],
         lang: (str, placeHolders) => LangLoader.queryEJS(str, placeHolders)
     }
     Object.entries(data).forEach(([key, val]) => ejse.data(key, val))

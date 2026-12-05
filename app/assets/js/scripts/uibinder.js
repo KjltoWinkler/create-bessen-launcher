@@ -57,6 +57,43 @@ function getCurrentView(){
     return currentView
 }
 
+function startBackgroundSlideshow(intervalMs = 5000){
+    const bgDir = path.join(__dirname, 'assets', 'images', 'backgrounds')
+    const bgFiles = require('fs').readdirSync(bgDir).filter(f => /\.(png|jpe?g|webp)$/i.test(f))
+    if(bgFiles.length === 0) return
+
+    const layerA = document.getElementById('bgLayerA')
+    const layerB = document.getElementById('bgLayerB')
+    let activeLayer = layerA
+    let hiddenLayer = layerB
+
+    let currentBg = document.body.getAttribute('bkid')
+    if(!bgFiles.includes(currentBg)){
+        currentBg = bgFiles[Math.floor(Math.random() * bgFiles.length)]
+    }
+    activeLayer.style.backgroundImage = `url('assets/images/backgrounds/${currentBg}')`
+    activeLayer.style.opacity = '1'
+    hiddenLayer.style.opacity = '0'
+
+    if(bgFiles.length < 2) return
+    setInterval(() => {
+        const candidates = bgFiles.filter(f => f !== currentBg)
+        const nextBg = candidates[Math.floor(Math.random() * candidates.length)]
+        const nextUrl = `assets/images/backgrounds/${nextBg}`
+        const img = new Image()
+        img.onload = () => {
+            currentBg = nextBg
+            hiddenLayer.style.backgroundImage = `url('${nextUrl}')`
+            hiddenLayer.style.opacity = '1'
+            activeLayer.style.opacity = '0'
+            const prev = activeLayer
+            activeLayer = hiddenLayer
+            hiddenLayer = prev
+        }
+        img.src = nextUrl
+    }, intervalMs)
+}
+
 async function showMainUI(data){
 
     if(!isDev){
@@ -69,7 +106,7 @@ async function showMainUI(data){
     refreshServerStatus()
     setTimeout(() => {
         document.getElementById('frameBar').style.backgroundColor = 'rgba(0, 0, 0, 0.5)'
-        document.body.style.backgroundImage = `url('assets/images/backgrounds/${document.body.getAttribute('bkid')}.jpg')`
+        startBackgroundSlideshow()
         $('#main').show()
 
         const isLoggedIn = Object.keys(ConfigManager.getAuthAccounts()).length > 0
