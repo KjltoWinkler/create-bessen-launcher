@@ -234,6 +234,7 @@ function createWindow() {
     win = new BrowserWindow({
         width: 980,
         height: 552,
+        show: false,
         icon: getPlatformIcon('SealCircle'),
         frame: false,
         webPreferences: {
@@ -255,9 +256,9 @@ function createWindow() {
 
     win.loadURL(pathToFileURL(path.join(__dirname, 'app', 'app.ejs')).toString())
 
-    /*win.once('ready-to-show', () => {
+    win.once('ready-to-show', () => {
         win.show()
-    })*/
+    })
 
     win.removeMenu()
 
