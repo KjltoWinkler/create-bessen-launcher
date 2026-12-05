@@ -656,6 +656,7 @@ async function dlAsync(login = true) {
             loadCompleted = true
             if(fallbackTimer) clearTimeout(fallbackTimer)
             setGameRunningState(true)
+            remote.getCurrentWindow().minimize()
             if(hasRPC){
                 DiscordWrapper.updateDetails(Lang.queryJS('landing.discord.loading'))
                 if(proc) proc.stdout.on('data', gameStateChange)
@@ -730,6 +731,9 @@ async function dlAsync(login = true) {
                 }
                 proc = null
                 setGameRunningState(false)
+                const win = remote.getCurrentWindow()
+                if(win.isMinimized()) win.restore()
+                win.focus()
                 if(code !== 0 && code != null && !manualStop){
                     showLaunchFailure('Minecraft abgestürzt', `Das Spiel wurde unerwartet beendet (Exit-Code ${code}).`)
                 }
