@@ -3130,10 +3130,45 @@ input:checked + .toggleSwitchSlider:before {
 }
 .mediaButton:hover #settingsTooltip,
 .mediaButton:focus #settingsTooltip,
-.mediaButton:active #settingsTooltip {
+.mediaButton:active #settingsTooltip,
+.mediaButton:hover #openFolderTooltip,
+.mediaButton:focus #openFolderTooltip,
+.mediaButton:active #openFolderTooltip {
     visibility: visible;
     opacity: 1;
     transition-delay:0s;
+}
+
+.mediaButton:hover #openFolderSVG,
+.mediaButton:focus #openFolderSVG,
+.mediaButton:active #openFolderSVG {
+    height: 23px;
+}
+
+#openFolderTooltip {
+    visibility: hidden;
+    opacity: 0;
+    width: 150px;
+    height: 20px;
+    background-color: rgba(0, 0, 0, 0.75);
+    text-align: center;
+    border-radius: 4px;
+    position: absolute;
+    z-index: 1;
+    right: 130%;
+    font-size: 12px;
+    line-height: 20px;
+    transition: visibility 0s linear 0.25s, opacity 0.25s ease;
+}
+#openFolderTooltip::after {
+    content: " ";
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    margin-top: -5px;
+    border-width: 5px;
+    border-style: solid;
+    border-color: transparent transparent transparent rgba(0, 0, 0, 0.75);
 }
 
 /* X icon colors. */

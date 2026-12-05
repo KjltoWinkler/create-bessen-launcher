@@ -133,6 +133,15 @@ document.getElementById('settingsMediaButton').onclick = async e => {
     switchView(getCurrentView(), VIEWS.settings)
 }
 
+// Bind open modpack folder button
+document.getElementById('openFolderMediaButton').onclick = () => {
+    const selectedServer = ConfigManager.getSelectedServer()
+    if(!selectedServer) return
+    const instanceDir = path.join(ConfigManager.getInstanceDirectory(), selectedServer)
+    require('fs').mkdirSync(instanceDir, { recursive: true })
+    require('electron').shell.openPath(instanceDir)
+}
+
 // Bind avatar overlay button.
 document.getElementById('avatarOverlay').onclick = async e => {
     await prepareSettings()
