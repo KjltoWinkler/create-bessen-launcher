@@ -42,8 +42,8 @@ function onDistroLoad(data){
     ipcRenderer.send('distributionIndexDone', data != null)
 }
 
-// Ensure Distribution is downloaded and cached.
-DistroAPI.getDistribution()
+// Ensure Distribution is downloaded and refreshed on startup (falls back to cache if offline).
+DistroAPI.refreshDistributionOrFallback()
     .then(heliosDistro => {
         logger.info('Loaded distribution index.')
 

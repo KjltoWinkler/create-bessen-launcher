@@ -175,7 +175,12 @@ function showFatalStartupError(){
  * @param {Object} data The distro index object.
  */
 function onDistroRefresh(data){
-    updateSelectedServer(data.getServerById(ConfigManager.getSelectedServer()))
+    const selServ = data.getServerById(ConfigManager.getSelectedServer())
+    updateSelectedServer(selServ)
+    if(data.rawDistribution.discord != null && selServ?.rawServer.discord != null && !hasRPC){
+        DiscordWrapper.initRPC(data.rawDistribution.discord, selServ.rawServer.discord, 'Im Create Bessen Launcher')
+        hasRPC = true
+    }
     refreshServerStatus()
     initNews()
     syncModConfigurations(data)
