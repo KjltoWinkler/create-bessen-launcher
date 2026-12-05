@@ -648,23 +648,33 @@ async function dlAsync(login = true) {
         // const SERVER_JOINED_REGEX = /\[.+\]: \[CHAT\] [a-zA-Z0-9_]{1,16} joined the game/
         const SERVER_JOINED_REGEX = new RegExp(`\\[.+\\]: \\[CHAT\\] ${authUser.displayName} joined the game`)
 
+        let loadCompleted = false
+        let fallbackTimer = null
+
         const onLoadComplete = () => {
+            if(loadCompleted) return
+            loadCompleted = true
+            if(fallbackTimer) clearTimeout(fallbackTimer)
             setGameRunningState(true)
             if(hasRPC){
                 DiscordWrapper.updateDetails(Lang.queryJS('landing.discord.loading'))
-                proc.stdout.on('data', gameStateChange)
+                if(proc) proc.stdout.on('data', gameStateChange)
             }
-            proc.stdout.removeListener('data', tempListener)
-            proc.stderr.removeListener('data', gameErrorListener)
+            if(proc){
+                proc.stdout.removeListener('data', tempListener)
+                proc.stderr.removeListener('data', gameErrorListener)
+            }
         }
         const start = Date.now()
+        const stripAnsi = (str) => str.replace(/\x1b\[[0-9;]*m/g, '').trim()
 
         // Attach a temporary listener to the client output.
         // Will wait for a certain bit of text meaning that
         // the client application has started, and we can hide
         // the progress bar stuff.
         const tempListener = function(data){
-            if(GAME_LAUNCH_REGEX.test(data.trim())){
+            const clean = stripAnsi(data.toString())
+            if(GAME_LAUNCH_REGEX.test(clean)){
                 const diff = Date.now()-start
                 if(diff < MIN_LINGER) {
                     setTimeout(onLoadComplete, MIN_LINGER-diff)
@@ -676,10 +686,10 @@ async function dlAsync(login = true) {
 
         // Listener for Discord RPC.
         const gameStateChange = function(data){
-            data = data.trim()
-            if(SERVER_JOINED_REGEX.test(data)){
+            const clean = stripAnsi(data.toString())
+            if(SERVER_JOINED_REGEX.test(clean)){
                 DiscordWrapper.updateDetails(Lang.queryJS('landing.discord.joined'))
-            } else if(GAME_JOINED_REGEX.test(data)){
+            } else if(GAME_JOINED_REGEX.test(clean)){
                 DiscordWrapper.updateDetails(Lang.queryJS('landing.discord.joining'))
             }
         }
@@ -701,6 +711,9 @@ async function dlAsync(login = true) {
             proc.stderr.on('data', gameErrorListener)
 
             setLaunchDetails(Lang.queryJS('landing.dlAsync.doneEnjoyServer'))
+            fallbackTimer = setTimeout(() => {
+                if(proc && !loadCompleted) onLoadComplete()
+            }, 6000)
 
             // Init or update Discord Hook
             if(distro.rawDistribution.discord != null && serv.rawServer.discord != null){
@@ -710,6 +723,8 @@ async function dlAsync(login = true) {
 
             proc.on('close', (code, _signal) => {
                 loggerLaunchSuite.info(`Game process exited with code ${code}.`)
+                if(fallbackTimer) clearTimeout(fallbackTimer)
+                loadCompleted = true
                 if(hasRPC){
                     DiscordWrapper.updateDetails('Im Create Bessen Launcher')
                 }
