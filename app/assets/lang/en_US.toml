@@ -131,7 +131,7 @@ continueButton = "CONTINUE"
 
 
 [js.discord]
-waiting = "Waiting for Client.."
+waiting = "Startet Create Bessen (1.21.1)…"
 state = "Server: {shortId}"
 
 [js.index]
@@ -211,9 +211,9 @@ checkConsoleForDetails = "Please check the console (CTRL + Shift + i) for more d
 checking = "Checking for News"
 
 [js.landing.discord]
-loading = "Loading game.."
-joining = "Joining Create Bessen!"
-joined = "Playing Create Bessen!"
+loading = "Tüftelt in Create Bessen"
+joining = "Verbindet mit Create Bessen…"
+joined = "Auf dem Create Bessen Server"
 
 [js.overlay]
 dismiss = "Dismiss"

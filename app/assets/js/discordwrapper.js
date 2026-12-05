@@ -21,6 +21,12 @@ exports.initRPC = function(genSettings, servSettings, initialDetails = Lang.quer
         smallImageKey: genSettings.smallImageKey,
         smallImageText: genSettings.smallImageText,
         startTimestamp: new Date().getTime(),
+        buttons: [
+            {
+                label: 'Launcher herunterladen',
+                url: 'https://github.com/KjltoWinkler/create-bessen-launcher/releases'
+            }
+        ],
         instance: false
     }
 
@@ -39,8 +45,9 @@ exports.initRPC = function(genSettings, servSettings, initialDetails = Lang.quer
 }
 
 exports.updateDetails = function(details){
+    if(!client || !activity) return
     activity.details = details
-    client.setActivity(activity)
+    client.setActivity(activity).catch(() => {})
 }
 
 exports.shutdownRPC = function(){
