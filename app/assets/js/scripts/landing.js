@@ -98,8 +98,40 @@ function setLaunchEnabled(val){
     document.getElementById('launch_button').disabled = !val
 }
 
+let manualStop = false
+
+/**
+ * Switch the launch button between PLAY and STOP states.
+ *
+ * @param {boolean} running True if the game process is currently active.
+ */
+function setGameRunningState(running){
+    const launchBtn = document.getElementById('launch_button')
+    toggleLaunchArea(false)
+    if(running){
+        launchBtn.innerHTML = 'STOP'
+        launchBtn.classList.add('stop-mode')
+    } else {
+        launchBtn.innerHTML = Lang.queryJS('landing.launchButton')
+        launchBtn.classList.remove('stop-mode')
+    }
+}
+
 // Bind launch button
 document.getElementById('launch_button').addEventListener('click', async e => {
+    if(proc != null){
+        loggerLanding.info('Stopping running game process..')
+        manualStop = true
+        const targetProc = proc
+        targetProc.kill('SIGTERM')
+        setTimeout(() => {
+            if(proc === targetProc){
+                try { targetProc.kill('SIGKILL') } catch(_e) {}
+            }
+        }, 3000)
+        return
+    }
+    manualStop = false
     loggerLanding.info('Launching game..')
     try {
         const server = (await DistroAPI.getDistribution()).getServerById(ConfigManager.getSelectedServer())
@@ -570,7 +602,7 @@ async function dlAsync(login = true) {
         const SERVER_JOINED_REGEX = new RegExp(`\\[.+\\]: \\[CHAT\\] ${authUser.displayName} joined the game`)
 
         const onLoadComplete = () => {
-            toggleLaunchArea(false)
+            setGameRunningState(true)
             if(hasRPC){
                 DiscordWrapper.updateDetails(Lang.queryJS('landing.discord.loading'))
                 proc.stdout.on('data', gameStateChange)
@@ -627,13 +659,22 @@ async function dlAsync(login = true) {
             if(distro.rawDistribution.discord != null && serv.rawServer.discord != null){
                 DiscordWrapper.initRPC(distro.rawDistribution.discord, serv.rawServer.discord)
                 hasRPC = true
-                proc.on('close', (code, signal) => {
+            }
+
+            proc.on('close', (code, _signal) => {
+                loggerLaunchSuite.info(`Game process exited with code ${code}.`)
+                if(hasRPC){
                     loggerLaunchSuite.info('Shutting down Discord Rich Presence..')
                     DiscordWrapper.shutdownRPC()
                     hasRPC = false
-                    proc = null
-                })
-            }
+                }
+                proc = null
+                setGameRunningState(false)
+                if(code !== 0 && code != null && !manualStop){
+                    showLaunchFailure('Minecraft abgestürzt', `Das Spiel wurde unerwartet beendet (Exit-Code ${code}).`)
+                }
+                manualStop = false
+            })
 
         } catch(err) {
 
