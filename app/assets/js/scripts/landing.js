@@ -486,6 +486,50 @@ const GAME_JOINED_REGEX = /\[.+\]: Sound engine started/
 const GAME_LAUNCH_REGEX = /^\[.+\]: (?:MinecraftForge .+ Initialized|ModLauncher .+ starting: .+|Loading Minecraft .+ with Fabric Loader .+)$/
 const MIN_LINGER = 5000
 
+function writeDefaultServersDat(serversDatPath, serverName, serverAddress){
+    const writeTagString = (key, val) => {
+        const keyBuf = Buffer.from(key, 'utf8')
+        const valBuf = Buffer.from(val, 'utf8')
+        const buf = Buffer.allocUnsafe(1 + 2 + keyBuf.length + 2 + valBuf.length)
+        let o = 0
+        buf.writeUInt8(0x08, o++)
+        buf.writeUInt16BE(keyBuf.length, o); o += 2
+        keyBuf.copy(buf, o); o += keyBuf.length
+        buf.writeUInt16BE(valBuf.length, o); o += 2
+        valBuf.copy(buf, o)
+        return buf
+    }
+    const acceptKey = Buffer.from('acceptTextures', 'utf8')
+    const acceptBuf = Buffer.allocUnsafe(1 + 2 + acceptKey.length + 1)
+    acceptBuf.writeUInt8(0x01, 0)
+    acceptBuf.writeUInt16BE(acceptKey.length, 1)
+    acceptKey.copy(acceptBuf, 3)
+    acceptBuf.writeUInt8(1, 3 + acceptKey.length)
+
+    const listKey = Buffer.from('servers', 'utf8')
+    const nbt = Buffer.concat([
+        Buffer.from([0x0a, 0x00, 0x00]),
+        Buffer.from([0x09]),
+        Buffer.from([(listKey.length >> 8) & 0xff, listKey.length & 0xff]),
+        listKey,
+        Buffer.from([0x0a, 0x00, 0x00, 0x00, 0x01]),
+        writeTagString('ip', serverAddress),
+        writeTagString('name', serverName),
+        acceptBuf,
+        Buffer.from([0x00, 0x00])
+    ])
+    require('fs').mkdirSync(path.dirname(serversDatPath), { recursive: true })
+    require('fs').writeFileSync(serversDatPath, nbt)
+}
+
+function ensureDefaultServerInDat(serv){
+    if(!serv?.rawServer?.address) return
+    const serversDatPath = path.join(ConfigManager.getInstanceDirectory(), serv.rawServer.id, 'servers.dat')
+    if(!require('fs').existsSync(serversDatPath)){
+        writeDefaultServersDat(serversDatPath, serv.rawServer.name || 'Minecraft Server', serv.rawServer.address)
+    }
+}
+
 async function dlAsync(login = true) {
 
     // Login parameter is temporary for debug purposes. Allows testing the validation/downloads without
@@ -593,6 +637,7 @@ async function dlAsync(login = true) {
     const versionData = await mojangIndexProcessor.getVersionJson()
 
     if(login) {
+        ensureDefaultServerInDat(serv)
         const authUser = ConfigManager.getSelectedAccount()
         loggerLaunchSuite.info(`Sending selected account (${authUser.displayName}) to ProcessBuilder.`)
         let pb = new ProcessBuilder(serv, versionData, modLoaderData, authUser, remote.app.getVersion())
