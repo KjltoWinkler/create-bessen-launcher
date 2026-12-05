@@ -222,6 +222,13 @@ ipcMain.on(MSFT_OPCODE.OPEN_LOGOUT, (ipcEvent, uuid, isLastAccount) => {
 // be closed automatically when the JavaScript object is garbage collected.
 let win
 
+if(process.platform === 'win32'){
+    app.setAppUserModelId('create-bessen-launcher')
+}
+if(typeof app.setDesktopName === 'function'){
+    app.setDesktopName('create-bessen-launcher.desktop')
+}
+
 function createWindow() {
 
     win = new BrowserWindow({
