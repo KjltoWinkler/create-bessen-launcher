@@ -1,6 +1,6 @@
 {
   "name": "create-bessen-launcher",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "productName": "Create Bessen Launcher",
   "description": "Create Bessen Modpack Launcher",
   "author": "Daniel Scalzi (https://github.com/dscalzi/)",
@@ -12,6 +12,7 @@
   "private": true,
   "main": "index.js",
   "scripts": {
+    "postinstall": "node scripts/patch-helios-dl.js",
     "start": "electron .",
     "dist": "electron-builder build",
     "dist:win": "npm run dist -- -w",
