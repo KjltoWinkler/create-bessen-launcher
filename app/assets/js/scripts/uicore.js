@@ -136,6 +136,11 @@ function showUpdateUI(info){
                 shell.openExternal(info.darwindownload)
                 toggleOverlay(false)
             } else {
+                const ackBtn = document.getElementById('overlayAcknowledge')
+                if(ackBtn){
+                    ackBtn.disabled = true
+                    ackBtn.textContent = 'Wird installiert...'
+                }
                 ipcRenderer.send('autoUpdateAction', 'installUpdateNow')
             }
         } else {

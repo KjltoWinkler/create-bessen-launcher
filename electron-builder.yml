@@ -5,7 +5,7 @@ artifactName: '${productName}-setup-${version}.${ext}'
 copyright: 'Copyright © 2018-2026 Daniel Scalzi'
 
 asar: true
-compression: 'maximum'
+compression: 'normal'
 
 files:
   - '!{dist,.gitignore,.vscode,docs,dev-app-update.yml,.nvmrc,eslint.config.mjs}'

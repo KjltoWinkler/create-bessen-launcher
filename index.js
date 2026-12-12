@@ -80,7 +80,13 @@ ipcMain.on('autoUpdateAction', (event, arg, data) => {
             }
             break
         case 'installUpdateNow':
-            autoUpdater.quitAndInstall()
+            if (win) {
+                win.removeAllListeners('close')
+                win.hide()
+            }
+            setImmediate(() => {
+                autoUpdater.quitAndInstall(false, true)
+            })
             break
         default:
             console.log('Unknown argument', arg)
