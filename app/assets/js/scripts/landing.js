@@ -749,6 +749,8 @@ async function dlAsync(login = true) {
         }
 
         try {
+            window.ModrinthImporter.ensureDefaultResourcePack(serv.rawServer.id)
+
             // Build Minecraft process.
             const recentGameLogs = []
             const appendGameLog = chunk => {
@@ -801,6 +803,22 @@ async function dlAsync(login = true) {
                 if(code !== 0 && code != null && !manualStop){
                     const instanceDir = path.join(ConfigManager.getInstanceDirectory(), serv.rawServer.id)
                     const logsDir = path.join(instanceDir, 'logs')
+                    const crashDir = path.join(instanceDir, 'crash-reports')
+                    let crashHeader = ''
+                    if(fs.existsSync(crashDir)){
+                        try {
+                            const files = fs.readdirSync(crashDir)
+                                .filter(f => f.endsWith('.txt'))
+                                .map(f => ({ name: f, mtime: fs.statSync(path.join(crashDir, f)).mtimeMs }))
+                                .sort((a, b) => b.mtime - a.mtime)
+                            if(files.length > 0 && Date.now() - files[0].mtime < 60000){
+                                const crashContent = fs.readFileSync(path.join(crashDir, files[0].name), 'utf8')
+                                crashHeader = `=== ${files[0].name} (Auszug) ===\n` + crashContent.split(/\r?\n/).slice(0, 60).join('\n') + '\n\n=== Konsole ===\n'
+                            }
+                        } catch (crashReadErr) {
+                            loggerLaunchSuite.warn('Failed to read crash report', crashReadErr)
+                        }
+                    }
                     let logText = recentGameLogs.join('\n')
                     if(!logText){
                         const latestLogPath = path.join(logsDir, 'latest.log')
@@ -813,6 +831,7 @@ async function dlAsync(login = true) {
                             }
                         }
                     }
+                    logText = crashHeader + logText
                     setOverlayContent(
                         'Minecraft abgestürzt',
                         `Das Spiel wurde unerwartet beendet (Exit-Code ${code}).`,

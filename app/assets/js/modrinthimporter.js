@@ -131,8 +131,41 @@ async function importModrinthProfile(sourceDir, serverId) {
     }
 }
 
+function ensureDefaultResourcePack(serverId, packId = 'file/Create_Bessen') {
+    const optionsPath = path.join(getTargetInstanceDir(serverId), 'options.txt')
+    if (!fs.existsSync(optionsPath)) return false
+    try {
+        const raw = fs.readFileSync(optionsPath, 'utf8')
+        const lineBreak = raw.includes('\r\n') ? '\r\n' : '\n'
+        const lines = raw.split(/\r?\n/)
+        let updated = false
+        const nextLines = lines.map(line => {
+            if (!line.startsWith('resourcePacks:')) return line
+            const jsonPart = line.slice('resourcePacks:'.length).trim()
+            try {
+                const arr = JSON.parse(jsonPart)
+                if (Array.isArray(arr) && !arr.includes(packId)) {
+                    arr.push(packId)
+                    updated = true
+                    return `resourcePacks:${JSON.stringify(arr)}`
+                }
+            } catch (_e) {
+                return line
+            }
+            return line
+        })
+        if (updated) {
+            fs.writeFileSync(optionsPath, nextLines.join(lineBreak), 'utf8')
+        }
+        return updated
+    } catch (_err) {
+        return false
+    }
+}
+
 module.exports = {
     detectModrinthProfiles,
+    ensureDefaultResourcePack,
     getPreferredModrinthProfile,
     getTargetInstanceDir,
     hasExistingInstanceOptions,
