@@ -2,7 +2,8 @@
 const os     = require('os')
 const semver = require('semver')
 
-const DropinModUtil  = require('./assets/js/dropinmodutil')
+const DropinModUtil    = require('./assets/js/dropinmodutil')
+window.ModrinthImporter = window.ModrinthImporter || require('./assets/js/modrinthimporter')
 const { MSFT_OPCODE, MSFT_REPLY_TYPE, MSFT_ERROR } = require('./assets/js/ipcconstants')
 
 const settingsState = {
@@ -1560,6 +1561,59 @@ function prepareUpdateTab(data = null){
  * Settings preparation functions.
  */
 
+function prepareModrinthImport() {
+    const pathInput = document.getElementById('settingsModrinthPathInput')
+    const browseBtn = document.getElementById('settingsModrinthBrowseBtn')
+    const importBtn = document.getElementById('settingsModrinthImportBtn')
+    const statusEl  = document.getElementById('settingsModrinthImportStatus')
+
+    if (!pathInput || !browseBtn || !importBtn || !statusEl) return
+
+    const preferred = ModrinthImporter.getPreferredModrinthProfile() || ModrinthImporter.detectModrinthProfiles()[0] || null
+    if (preferred && !pathInput.value) {
+        pathInput.value = preferred.path
+    }
+
+    browseBtn.onclick = async () => {
+        const res = await remote.dialog.showOpenDialog(remote.getCurrentWindow(), {
+            title: 'Modrinth-Profilordner auswählen',
+            defaultPath: pathInput.value || undefined,
+            properties: ['openDirectory']
+        })
+        if (!res.canceled && res.filePaths.length > 0) {
+            pathInput.value = res.filePaths[0]
+        }
+    }
+
+    importBtn.onclick = async () => {
+        const sourceDir = pathInput.value.trim()
+        if (!sourceDir) {
+            statusEl.textContent = 'Bitte zuerst einen Modrinth-Profilordner auswählen.'
+            return
+        }
+        const serverId = ConfigManager.getSelectedServer()
+        if (!serverId) {
+            statusEl.textContent = 'Kein Server ausgewählt.'
+            return
+        }
+        importBtn.disabled = true
+        statusEl.textContent = 'Importiere persönliche Daten aus Modrinth...'
+        try {
+            const { importedItems } = await ModrinthImporter.importModrinthProfile(sourceDir, serverId)
+            localStorage.setItem(`modrinthImportPrompted_${serverId}`, '1')
+            if (importedItems.length === 0) {
+                statusEl.textContent = 'Keine persönlichen Daten (options.txt, journeymap, saves usw.) im gewählten Ordner gefunden.'
+            } else {
+                statusEl.textContent = `Import erfolgreich! Übernommen: ${importedItems.join(', ')}. Mods, Configs & Resourcepacks bleiben servergesteuert.`
+            }
+        } catch (err) {
+            statusEl.textContent = `Import fehlgeschlagen: ${err.message}`
+        } finally {
+            importBtn.disabled = false
+        }
+    }
+}
+
 /**
   * Prepare the entire settings UI.
   * 
@@ -1577,6 +1631,7 @@ async function prepareSettings(first = false) {
     prepareAccountsTab()
     await prepareJavaTab()
     prepareAboutTab()
+    prepareModrinthImport()
 }
 
 // Prepare the settings UI on startup.

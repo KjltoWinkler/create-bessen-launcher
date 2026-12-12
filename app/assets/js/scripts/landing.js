@@ -3,6 +3,7 @@
  */
 // Requirements
 const { URL }                 = require('url')
+window.ModrinthImporter       = window.ModrinthImporter || require('./assets/js/modrinthimporter')
 const {
     MojangRestAPI,
     getServerStatus
@@ -112,9 +113,52 @@ function setGameRunningState(running){
         launchBtn.innerHTML = 'STOP'
         launchBtn.classList.add('stop-mode')
     } else {
-        launchBtn.innerHTML = Lang.queryJS('landing.launchButton')
+        launchBtn.innerHTML = Lang.queryEJS('landing.launchButton') || 'PLAY'
         launchBtn.classList.remove('stop-mode')
     }
+}
+
+async function promptModrinthImportIfNeeded() {
+    const serverId = ConfigManager.getSelectedServer()
+    if (!serverId) return
+    const promptKey = `modrinthImportPrompted_${serverId}`
+    if (localStorage.getItem(promptKey) || ModrinthImporter.hasExistingInstanceOptions(serverId)) {
+        return
+    }
+    const profile = ModrinthImporter.getPreferredModrinthProfile() || ModrinthImporter.detectModrinthProfiles()[0]
+    if (!profile) {
+        localStorage.setItem(promptKey, '1')
+        return
+    }
+
+    await new Promise(resolve => {
+        setOverlayContent(
+            'Modrinth-Profil gefunden',
+            `Das Modrinth-Profil „${profile.name}“ wurde gefunden. Möchtest du deine persönlichen Einstellungen (options.txt, Shader, Serverliste), Wegpunkte (JourneyMap), Schematics, Welten und Screenshots in den Create Bessen Launcher übernehmen?\n\nMods, Mod-Configs und Resourcepacks werden weiterhin automatisch vom Server geladen.`,
+            'Ja, importieren',
+            'Nein, Standard verwenden'
+        )
+        setOverlayHandler(async () => {
+            setOverlayHandler(null)
+            setDismissHandler(null)
+            try {
+                await ModrinthImporter.importModrinthProfile(profile.path, serverId)
+            } catch (err) {
+                loggerLanding.error('Failed to import Modrinth profile.', err)
+            }
+            localStorage.setItem(promptKey, '1')
+            toggleOverlay(false)
+            resolve()
+        })
+        setDismissHandler(() => {
+            setOverlayHandler(null)
+            setDismissHandler(null)
+            localStorage.setItem(promptKey, '1')
+            toggleOverlay(false)
+            resolve()
+        })
+        toggleOverlay(true, true)
+    })
 }
 
 // Bind launch button
@@ -134,6 +178,7 @@ document.getElementById('launch_button').addEventListener('click', async e => {
     manualStop = false
     loggerLanding.info('Launching game..')
     try {
+        await promptModrinthImportIfNeeded()
         const server = (await DistroAPI.getDistribution()).getServerById(ConfigManager.getSelectedServer())
         const jExe = ConfigManager.getJavaExecutable(ConfigManager.getSelectedServer())
         if(jExe == null){
@@ -705,11 +750,30 @@ async function dlAsync(login = true) {
 
         try {
             // Build Minecraft process.
+            const recentGameLogs = []
+            const appendGameLog = chunk => {
+                const lines = stripAnsi(chunk.toString()).split(/\r?\n/)
+                for(const line of lines){
+                    if(line.length === 0) continue
+                    recentGameLogs.push(line)
+                    if(recentGameLogs.length > 180){
+                        recentGameLogs.shift()
+                    }
+                }
+            }
+
             proc = pb.build()
 
-            // Bind listeners to stdout.
-            proc.stdout.on('data', tempListener)
-            proc.stderr.on('data', gameErrorListener)
+            // Bind listeners to stdout/stderr.
+            proc.stdout.on('data', data => {
+                appendGameLog(data)
+                tempListener(data)
+            })
+            proc.stderr.on('data', data => {
+                const str = data.toString()
+                appendGameLog(str)
+                gameErrorListener(str)
+            })
 
             setLaunchDetails(Lang.queryJS('landing.dlAsync.doneEnjoyServer'))
             fallbackTimer = setTimeout(() => {
@@ -735,7 +799,33 @@ async function dlAsync(login = true) {
                 if(win.isMinimized()) win.restore()
                 win.focus()
                 if(code !== 0 && code != null && !manualStop){
-                    showLaunchFailure('Minecraft abgestürzt', `Das Spiel wurde unerwartet beendet (Exit-Code ${code}).`)
+                    const instanceDir = path.join(ConfigManager.getInstanceDirectory(), serv.rawServer.id)
+                    const logsDir = path.join(instanceDir, 'logs')
+                    let logText = recentGameLogs.join('\n')
+                    if(!logText){
+                        const latestLogPath = path.join(logsDir, 'latest.log')
+                        if(fs.existsSync(latestLogPath)){
+                            try {
+                                const content = fs.readFileSync(latestLogPath, 'utf8')
+                                logText = content.split(/\r?\n/).slice(-180).join('\n')
+                            } catch (readErr) {
+                                loggerLaunchSuite.warn('Failed to read latest.log', readErr)
+                            }
+                        }
+                    }
+                    setOverlayContent(
+                        'Minecraft abgestürzt',
+                        `Das Spiel wurde unerwartet beendet (Exit-Code ${code}).`,
+                        Lang.queryJS('landing.launch.okay'),
+                        'Log-Ordner öffnen'
+                    )
+                    setOverlayLogContent(logText)
+                    setOverlayHandler(null)
+                    setDismissHandler(() => {
+                        shell.openPath(logsDir)
+                    })
+                    toggleOverlay(true, true)
+                    toggleLaunchArea(false)
                 }
                 manualStop = false
             })

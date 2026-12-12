@@ -3,6 +3,9 @@ remoteMain.initialize()
 
 // Requirements
 const { app, BrowserWindow, ipcMain, Menu, shell } = require('electron')
+if (process.platform === 'linux') {
+    app.commandLine.appendSwitch('disable-gpu-compositing')
+}
 const autoUpdater                       = require('electron-updater').autoUpdater
 const ejse                              = require('ejs-electron')
 const fs                                = require('fs')
@@ -258,6 +261,11 @@ function createWindow() {
 
     win.once('ready-to-show', () => {
         win.show()
+    })
+    win.webContents.once('did-finish-load', () => {
+        if (win && !win.isVisible()) {
+            win.show()
+        }
     })
 
     win.removeMenu()

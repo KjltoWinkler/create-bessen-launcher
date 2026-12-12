@@ -135,6 +135,52 @@ function setOverlayContent(title, description, acknowledge, dismiss = Lang.query
     document.getElementById('overlayDesc').innerHTML = description
     document.getElementById('overlayAcknowledge').innerHTML = acknowledge
     document.getElementById('overlayDismiss').innerHTML = dismiss
+    const overlayContent = document.getElementById('overlayContent')
+    const logBox = document.getElementById('overlayLogBox')
+    const copyBtn = document.getElementById('overlayCopyLog')
+    if(overlayContent){
+        overlayContent.classList.remove('log-mode')
+    }
+    if(logBox){
+        logBox.style.display = 'none'
+        logBox.textContent = ''
+    }
+    if(copyBtn){
+        copyBtn.style.display = 'none'
+        copyBtn.textContent = 'Log kopieren'
+        copyBtn.onclick = null
+    }
+}
+
+function setOverlayLogContent(logText){
+    const overlayContent = document.getElementById('overlayContent')
+    const logBox = document.getElementById('overlayLogBox')
+    const copyBtn = document.getElementById('overlayCopyLog')
+    if(overlayContent){
+        overlayContent.classList.add('log-mode')
+    }
+    if(logBox){
+        logBox.textContent = logText || 'Keine Log-Ausgabe vorhanden.'
+        logBox.style.display = 'block'
+        setTimeout(() => {
+            logBox.scrollTop = logBox.scrollHeight
+        }, 60)
+    }
+    if(copyBtn){
+        copyBtn.style.display = 'inline-block'
+        copyBtn.textContent = 'Log kopieren'
+        copyBtn.onclick = async () => {
+            try {
+                await navigator.clipboard.writeText(logBox ? logBox.textContent : '')
+                copyBtn.textContent = 'Kopiert!'
+                setTimeout(() => {
+                    copyBtn.textContent = 'Log kopieren'
+                }, 2000)
+            } catch (_err) {
+                copyBtn.textContent = 'Kopieren fehlgeschlagen'
+            }
+        }
+    }
 }
 
 /**

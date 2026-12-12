@@ -66,13 +66,14 @@ body, button {
     transition: background-color 1s ease;
     /*background-color: rgba(0, 0, 0, 0.5);*/
     -webkit-user-select: none;
+    -webkit-app-region: drag;
 }
 
-/* Undraggable region on the top of the frame. */
+/* Top edge of the frame (kept at 2px to preserve button offsets, draggable to the top edge). */
 #frameResizableTop {
     height: 2px;
     width: 100%;
-    -webkit-app-region: no-drag;
+    -webkit-app-region: drag;
 }
 
 /* Flexbox to wrap the main frame content. */
@@ -81,10 +82,10 @@ body, button {
     height: 20px
 }
 
-/* Undraggable region on the left and right of the frame. */
+/* Left and right padding of the frame (draggable so the edges don't block window movement). */
 .frameResizableVert {
     width: 2px;
-    -webkit-app-region: no-drag;
+    -webkit-app-region: drag;
 }
 
 /* Main frame content for windows. */
@@ -140,6 +141,7 @@ body, button {
     border: none;
     height: 22px;
     width: 39px;
+    -webkit-app-region: no-drag !important;
     cursor: pointer;
 }
 .frameButton:hover,
@@ -3568,6 +3570,20 @@ input:checked + .toggleSwitchSlider:before {
     padding: 15px 0px;
     /* background-color: #424242; */
     text-align: center;
+}
+#overlayContent.log-mode {
+    width: min(760px, 86vw);
+}
+#overlayContent.log-mode #overlayActionContainer {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 10px;
+}
+#overlayContent.log-mode #overlayDismissWrapper {
+    margin-top: 0px;
 }
 
 /* Main overlay content anchor styles. */
