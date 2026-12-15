@@ -15,6 +15,7 @@ const semver                            = require('semver')
 const { pathToFileURL }                 = require('url')
 const { AZURE_CLIENT_ID, MSFT_OPCODE, MSFT_REPLY_TYPE, MSFT_ERROR, SHELL_OPCODE } = require('./app/assets/js/ipcconstants')
 const LangLoader                        = require('./app/assets/js/langloader')
+const LinuxUpdater                      = require('./app/assets/js/linuxupdater')
 
 // Setup Lang
 LangLoader.setupLanguage()
@@ -62,6 +63,10 @@ ipcMain.on('autoUpdateAction', (event, arg, data) => {
             event.sender.send('autoUpdateNotification', 'ready')
             break
         case 'checkForUpdate':
+            if (LinuxUpdater.isExtractedLinux(isDev)) {
+                LinuxUpdater.checkAndPrepareLinuxUpdate(app.getVersion(), event.sender)
+                break
+            }
             autoUpdater.checkForUpdates()
                 .catch(err => {
                     event.sender.send('autoUpdateNotification', 'realerror', err)
@@ -80,6 +85,9 @@ ipcMain.on('autoUpdateAction', (event, arg, data) => {
             }
             break
         case 'installUpdateNow':
+            if (LinuxUpdater.isExtractedLinux(isDev) && LinuxUpdater.installPreparedLinuxUpdate(app, win)) {
+                break
+            }
             if (win) {
                 win.removeAllListeners('close')
                 win.hide()
