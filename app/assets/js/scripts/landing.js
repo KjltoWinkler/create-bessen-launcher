@@ -242,19 +242,54 @@ function updateSelectedAccount(authUser){
 }
 updateSelectedAccount(ConfigManager.getSelectedAccount())
 
+const SERVER_BRANDING = {
+    'incoming-1.21.1': {
+        sealCircle: 'assets/images/SealCircle_incoming.png',
+        loadingSeal: 'assets/images/LoadingSeal_incoming.png',
+        loadingText: 'assets/images/LoadingText_incoming.png'
+    }
+}
+
+const DEFAULT_BRANDING = {
+    sealCircle: 'assets/images/SealCircle.png',
+    loadingSeal: 'assets/images/LoadingSeal.png',
+    loadingText: 'assets/images/LoadingText.png'
+}
+
+window.applyServerBranding = function(serverId){
+    const branding = SERVER_BRANDING[serverId] || DEFAULT_BRANDING
+    const sealEl = document.getElementById('image_seal')
+    if(sealEl){
+        sealEl.src = branding.sealCircle
+    }
+    const loadCenterEl = document.getElementById('loadCenterImage')
+    if(loadCenterEl){
+        loadCenterEl.src = branding.loadingSeal
+    }
+    const loadSpinnerEl = document.getElementById('loadSpinnerImage')
+    if(loadSpinnerEl){
+        loadSpinnerEl.src = branding.loadingText
+    }
+}
+
 // Bind selected server
 function updateSelectedServer(serv){
     if(getCurrentView() === VIEWS.settings){
         fullSettingsSave()
     }
-    ConfigManager.setSelectedServer(serv != null ? serv.rawServer.id : null)
+    const serverId = serv != null ? serv.rawServer.id : null
+    ConfigManager.setSelectedServer(serverId)
     ConfigManager.save()
+    window.applyServerBranding(serverId)
     server_selection_button.innerHTML = '&#8226; ' + (serv != null ? serv.rawServer.name : Lang.queryJS('landing.noSelection'))
     if(getCurrentView() === VIEWS.settings){
         animateSettingsTabRefresh()
     }
     setLaunchEnabled(serv != null)
 }
+document.addEventListener('DOMContentLoaded', () => {
+    window.applyServerBranding(ConfigManager.getSelectedServer())
+})
 // Real text is set in uibinder.js on distributionIndexDone.
 server_selection_button.innerHTML = '&#8226; ' + Lang.queryJS('landing.selectedServer.loading')
 server_selection_button.onclick = async e => {
