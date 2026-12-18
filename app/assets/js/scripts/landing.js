@@ -270,6 +270,9 @@ window.applyServerBranding = function(serverId){
     if(loadSpinnerEl){
         loadSpinnerEl.src = branding.loadingText
     }
+    if(typeof window.setBackgroundServer === 'function'){
+        window.setBackgroundServer(serverId)
+    }
 }
 
 // Bind selected server

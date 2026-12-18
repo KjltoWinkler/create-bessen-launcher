@@ -57,42 +57,89 @@ function getCurrentView(){
     return currentView
 }
 
-function startBackgroundSlideshow(intervalMs = 5000){
-    const bgDir = path.join(__dirname, 'assets', 'images', 'backgrounds')
-    const bgFiles = require('fs').readdirSync(bgDir).filter(f => /\.(png|jpe?g|webp)$/i.test(f))
+const SERVER_BG_FOLDERS = {
+    'incoming-1.21.1': 'backgrounds_incoming'
+}
+let bgSlideshowInterval = null
+let currentBgFolder = null
+let bgActiveLayer = null
+let bgHiddenLayer = null
+
+function startBackgroundSlideshow(serverId, intervalMs = 5000){
+    const folder = SERVER_BG_FOLDERS[serverId] || 'backgrounds'
+    if(folder === currentBgFolder){
+        return
+    }
+    const bgDir = path.join(__dirname, 'assets', 'images', folder)
+    const fsModule = require('fs')
+    if(!fsModule.existsSync(bgDir)){
+        return
+    }
+    const bgFiles = fsModule.readdirSync(bgDir).filter(f => /\.(png|jpe?g|webp)$/i.test(f))
     if(bgFiles.length === 0) return
+
+    if(bgSlideshowInterval != null){
+        clearInterval(bgSlideshowInterval)
+        bgSlideshowInterval = null
+    }
 
     const layerA = document.getElementById('bgLayerA')
     const layerB = document.getElementById('bgLayerB')
-    let activeLayer = layerA
-    let hiddenLayer = layerB
+    if(!layerA || !layerB){
+        return
+    }
+    if(bgActiveLayer == null || bgHiddenLayer == null){
+        bgActiveLayer = layerA
+        bgHiddenLayer = layerB
+    }
 
-    let currentBg = document.body.getAttribute('bkid')
-    if(!bgFiles.includes(currentBg)){
+    const isInitial = currentBgFolder === null
+    currentBgFolder = folder
+
+    let currentBg = isInitial ? document.body.getAttribute('bkid') : null
+    if(!currentBg || !bgFiles.includes(currentBg)){
         currentBg = bgFiles[Math.floor(Math.random() * bgFiles.length)]
     }
-    activeLayer.style.backgroundImage = `url('assets/images/backgrounds/${currentBg}')`
-    activeLayer.style.opacity = '1'
-    hiddenLayer.style.opacity = '0'
-
-    if(bgFiles.length < 2) return
-    setInterval(() => {
-        const candidates = bgFiles.filter(f => f !== currentBg)
-        const nextBg = candidates[Math.floor(Math.random() * candidates.length)]
-        const nextUrl = `assets/images/backgrounds/${nextBg}`
+    const firstUrl = `assets/images/${folder}/${currentBg}`
+    if(isInitial){
+        bgActiveLayer.style.backgroundImage = `url('${firstUrl}')`
+        bgActiveLayer.style.opacity = '1'
+        bgHiddenLayer.style.opacity = '0'
+    } else {
         const img = new Image()
         img.onload = () => {
+            if(currentBgFolder !== folder) return
+            bgHiddenLayer.style.backgroundImage = `url('${firstUrl}')`
+            bgHiddenLayer.style.opacity = '1'
+            bgActiveLayer.style.opacity = '0'
+            const prev = bgActiveLayer
+            bgActiveLayer = bgHiddenLayer
+            bgHiddenLayer = prev
+        }
+        img.src = firstUrl
+    }
+
+    if(bgFiles.length < 2) return
+    bgSlideshowInterval = setInterval(() => {
+        if(currentBgFolder !== folder) return
+        const candidates = bgFiles.filter(f => f !== currentBg)
+        const nextBg = candidates[Math.floor(Math.random() * candidates.length)]
+        const nextUrl = `assets/images/${folder}/${nextBg}`
+        const img = new Image()
+        img.onload = () => {
+            if(currentBgFolder !== folder) return
             currentBg = nextBg
-            hiddenLayer.style.backgroundImage = `url('${nextUrl}')`
-            hiddenLayer.style.opacity = '1'
-            activeLayer.style.opacity = '0'
-            const prev = activeLayer
-            activeLayer = hiddenLayer
-            hiddenLayer = prev
+            bgHiddenLayer.style.backgroundImage = `url('${nextUrl}')`
+            bgHiddenLayer.style.opacity = '1'
+            bgActiveLayer.style.opacity = '0'
+            const prev = bgActiveLayer
+            bgActiveLayer = bgHiddenLayer
+            bgHiddenLayer = prev
         }
         img.src = nextUrl
     }, intervalMs)
 }
+window.setBackgroundServer = startBackgroundSlideshow
 
 async function showMainUI(data){
 
@@ -111,7 +158,7 @@ async function showMainUI(data){
     refreshServerStatus()
     setTimeout(() => {
         document.getElementById('frameBar').style.backgroundColor = 'rgba(0, 0, 0, 0.5)'
-        startBackgroundSlideshow()
+        startBackgroundSlideshow(initialServer?.rawServer.id)
         $('#main').show()
 
         const isLoggedIn = Object.keys(ConfigManager.getAuthAccounts()).length > 0
