@@ -242,6 +242,8 @@ function updateSelectedAccount(authUser){
 }
 updateSelectedAccount(ConfigManager.getSelectedAccount())
 
+const { getSeasonalBranding, applySeasonalGameAssets } = require(path.join(__dirname, 'assets', 'js', 'season'))
+
 const SERVER_BRANDING = {
     'incoming-1.21.1': {
         sealCircle: 'assets/images/SealCircle_incoming.png',
@@ -250,14 +252,20 @@ const SERVER_BRANDING = {
     }
 }
 
-const DEFAULT_BRANDING = {
-    sealCircle: 'assets/images/SealCircle.png',
-    loadingSeal: 'assets/images/LoadingSeal.png',
-    loadingText: 'assets/images/LoadingText.png'
+const DEFAULT_BRANDING = getSeasonalBranding()
+
+function applySeasonalSealIcons(){
+    const seasonal = getSeasonalBranding()
+    for(const id of ['loginImageSeal', 'settingsAboutLogo', 'welcomeImageSeal']){
+        const el = document.getElementById(id)
+        if(el){
+            el.src = seasonal.sealCircle
+        }
+    }
 }
 
 window.applyServerBranding = function(serverId){
-    const branding = SERVER_BRANDING[serverId] || DEFAULT_BRANDING
+    const branding = SERVER_BRANDING[serverId] || getSeasonalBranding()
     const sealEl = document.getElementById('image_seal')
     if(sealEl){
         sealEl.src = branding.sealCircle
@@ -270,6 +278,7 @@ window.applyServerBranding = function(serverId){
     if(loadSpinnerEl){
         loadSpinnerEl.src = branding.loadingText
     }
+    applySeasonalSealIcons()
     if(typeof window.setBackgroundServer === 'function'){
         window.setBackgroundServer(serverId)
     }
@@ -788,6 +797,10 @@ async function dlAsync(login = true) {
 
         try {
             window.ModrinthImporter.ensureDefaultResourcePack(serv.rawServer.id)
+            if(serv.rawServer.id === 'create-bessen-1.21.1'){
+                const instDir = path.join(ConfigManager.getInstanceDirectory(), serv.rawServer.id)
+                applySeasonalGameAssets(instDir)
+            }
 
             // Build Minecraft process.
             const recentGameLogs = []

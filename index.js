@@ -16,6 +16,7 @@ const { pathToFileURL }                 = require('url')
 const { AZURE_CLIENT_ID, MSFT_OPCODE, MSFT_REPLY_TYPE, MSFT_ERROR, SHELL_OPCODE } = require('./app/assets/js/ipcconstants')
 const LangLoader                        = require('./app/assets/js/langloader')
 const LinuxUpdater                      = require('./app/assets/js/linuxupdater')
+const { getCurrentSeason }              = require('./app/assets/js/season')
 
 // Setup Lang
 LangLoader.setupLanguage()
@@ -366,6 +367,13 @@ function getPlatformIcon(filename){
         default:
             ext = 'png'
             break
+    }
+
+    if(filename === 'SealCircle'){
+        const seasonal = path.join(__dirname, 'app', 'assets', 'images', 'seasons', `${getCurrentSeason()}_icon.${ext}`)
+        if(fs.existsSync(seasonal)){
+            return seasonal
+        }
     }
 
     return path.join(__dirname, 'app', 'assets', 'images', `${filename}.${ext}`)

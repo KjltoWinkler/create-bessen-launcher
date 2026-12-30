@@ -66,7 +66,51 @@ let bgActiveLayer = null
 let bgHiddenLayer = null
 
 function startBackgroundSlideshow(serverId, intervalMs = 5000){
-    const folder = SERVER_BG_FOLDERS[serverId] || 'backgrounds'
+    const layerA = document.getElementById('bgLayerA')
+    const layerB = document.getElementById('bgLayerB')
+    if(!layerA || !layerB){
+        return
+    }
+    if(bgActiveLayer == null || bgHiddenLayer == null){
+        bgActiveLayer = layerA
+        bgHiddenLayer = layerB
+    }
+
+    // For Create Bessen (default server), display the current seasonal banner.
+    if(!SERVER_BG_FOLDERS[serverId]){
+        const { getSeasonalBranding: _getSeasonalBranding } = require(path.join(__dirname, 'assets', 'js', 'season'))
+        const seasonal = _getSeasonalBranding()
+        const key = `season:${seasonal.season}`
+        if(key === currentBgFolder){
+            return
+        }
+        if(bgSlideshowInterval != null){
+            clearInterval(bgSlideshowInterval)
+            bgSlideshowInterval = null
+        }
+        const isInitial = currentBgFolder === null
+        currentBgFolder = key
+        if(isInitial){
+            bgActiveLayer.style.backgroundImage = `url('${seasonal.banner}')`
+            bgActiveLayer.style.opacity = '1'
+            bgHiddenLayer.style.opacity = '0'
+        } else {
+            const img = new Image()
+            img.onload = () => {
+                if(currentBgFolder !== key) return
+                bgHiddenLayer.style.backgroundImage = `url('${seasonal.banner}')`
+                bgHiddenLayer.style.opacity = '1'
+                bgActiveLayer.style.opacity = '0'
+                const prev = bgActiveLayer
+                bgActiveLayer = bgHiddenLayer
+                bgHiddenLayer = prev
+            }
+            img.src = seasonal.banner
+        }
+        return
+    }
+
+    const folder = SERVER_BG_FOLDERS[serverId]
     if(folder === currentBgFolder){
         return
     }
@@ -81,16 +125,6 @@ function startBackgroundSlideshow(serverId, intervalMs = 5000){
     if(bgSlideshowInterval != null){
         clearInterval(bgSlideshowInterval)
         bgSlideshowInterval = null
-    }
-
-    const layerA = document.getElementById('bgLayerA')
-    const layerB = document.getElementById('bgLayerB')
-    if(!layerA || !layerB){
-        return
-    }
-    if(bgActiveLayer == null || bgHiddenLayer == null){
-        bgActiveLayer = layerA
-        bgHiddenLayer = layerB
     }
 
     const isInitial = currentBgFolder === null
