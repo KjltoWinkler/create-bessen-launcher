@@ -18,7 +18,12 @@ const SEASON_OVERLAYS = {
     halloween: ['bats'],
     birthday: ['confetti']
 }
-const MANAGED_OVERLAYS = new Set(['snowfall', 'butterflies', 'overgrowth', 'leaves', 'birds', 'bats', 'confetti'])
+const SEASON_OVERLAY_FALLBACK = {
+    spring: ['fireflies'],
+    summer: ['fireflies'],
+    halloween: ['fireflies']
+}
+const MANAGED_OVERLAYS = new Set(['snowfall', 'butterflies', 'overgrowth', 'leaves', 'birds', 'bats', 'confetti', 'fireflies'])
 
 let cachedRemoteOverride = null
 
@@ -86,25 +91,65 @@ function getSeasonalBranding(date = new Date()){
     }
 }
 
+function findFancyMenuLayoutFiles(dir){
+    let results = []
+    if(!fs.existsSync(dir)) return results
+    for(const entry of fs.readdirSync(dir, { withFileTypes: true })){
+        const fullPath = path.join(dir, entry.name)
+        if(entry.isDirectory()){
+            results = results.concat(findFancyMenuLayoutFiles(fullPath))
+        } else if(entry.name.endsWith('.txt')){
+            results.push(fullPath)
+        }
+    }
+    return results
+}
+
 function applySeasonalFancyMenuOverlays(instanceDir, season){
-    const layoutPath = path.join(instanceDir, 'config', 'fancymenu', 'customization', 'fm_create_ultimate_selection.txt')
-    if(!fs.existsSync(layoutPath)){
+    const customDir = path.join(instanceDir, 'config', 'fancymenu', 'customization')
+    if(!fs.existsSync(customDir)){
         return false
     }
-    const active = new Set(SEASON_OVERLAYS[season] || [])
-    const original = fs.readFileSync(layoutPath, 'utf8')
-    const updated = original.replace(/(decoration_overlay\s*\{[^}]*\})/g, block => {
-        const typeMatch = block.match(/overlay_type\s*=\s*([a-z0-9_]+)/i)
-        if(!typeMatch) return block
-        const overlayType = typeMatch[1].toLowerCase()
-        if(!MANAGED_OVERLAYS.has(overlayType)) return block
-        const desired = active.has(overlayType) ? 'true' : 'false'
-        return block.replace(/(show_decoration_overlay\s*=\s*)(true|false)/i, `$1${desired}`)
-    })
-    if(updated !== original){
-        fs.writeFileSync(layoutPath, updated, 'utf8')
+    const layoutFiles = findFancyMenuLayoutFiles(customDir)
+    const primary = SEASON_OVERLAYS[season] || []
+    const fallback = SEASON_OVERLAY_FALLBACK[season] || []
+    let touched = 0
+
+    for(const layoutPath of layoutFiles){
+        const original = fs.readFileSync(layoutPath, 'utf8')
+        const blocks = original.match(/decoration_overlay\s*\{[^}]*\}/g)
+        if(!blocks || !blocks.length) continue
+
+        // Skip screens where all decoration overlays are intentionally disabled (e.g. pause screen)
+        const hasAnyEnabled = blocks.some(b => /show_decoration_overlay\s*=\s*true/i.test(b))
+        if(!hasAnyEnabled) continue
+
+        const availableTypes = new Set()
+        for(const b of blocks){
+            const m = b.match(/overlay_type\s*=\s*([a-z0-9_]+)/i)
+            if(m) availableTypes.add(m[1].toLowerCase())
+        }
+
+        let activeList = primary.filter(t => availableTypes.has(t))
+        if(!activeList.length){
+            activeList = fallback.filter(t => availableTypes.has(t))
+        }
+        const active = new Set(activeList)
+
+        const updated = original.replace(/(decoration_overlay\s*\{[^}]*\})/g, block => {
+            const typeMatch = block.match(/overlay_type\s*=\s*([a-z0-9_]+)/i)
+            if(!typeMatch) return block
+            const overlayType = typeMatch[1].toLowerCase()
+            if(!MANAGED_OVERLAYS.has(overlayType)) return block
+            const desired = active.has(overlayType) ? 'true' : 'false'
+            return block.replace(/(show_decoration_overlay\s*=\s*)(true|false)/i, `$1${desired}`)
+        })
+        if(updated !== original){
+            fs.writeFileSync(layoutPath, updated, 'utf8')
+        }
+        touched++
     }
-    return true
+    return touched > 0
 }
 
 function applySeasonalGameAssets(instanceDir, date = new Date()){
