@@ -10,6 +10,16 @@ const path = require('path')
 const VALID_SEASONS = new Set(['spring', 'summer', 'autumn', 'winter', 'halloween', 'birthday'])
 const REMOTE_SEASON_URL = 'https://pub-90c56f6957e64882a29f7ade2637578f.r2.dev/season.json'
 
+const SEASON_OVERLAYS = {
+    winter: ['snowfall'],
+    spring: ['butterflies'],
+    summer: ['overgrowth'],
+    autumn: ['leaves', 'birds'],
+    halloween: ['bats'],
+    birthday: ['confetti']
+}
+const MANAGED_OVERLAYS = new Set(['snowfall', 'butterflies', 'overgrowth', 'leaves', 'birds', 'bats', 'confetti'])
+
 let cachedRemoteOverride = null
 
 function getRemoteOverride(){
@@ -76,6 +86,27 @@ function getSeasonalBranding(date = new Date()){
     }
 }
 
+function applySeasonalFancyMenuOverlays(instanceDir, season){
+    const layoutPath = path.join(instanceDir, 'config', 'fancymenu', 'customization', 'fm_create_ultimate_selection.txt')
+    if(!fs.existsSync(layoutPath)){
+        return false
+    }
+    const active = new Set(SEASON_OVERLAYS[season] || [])
+    const original = fs.readFileSync(layoutPath, 'utf8')
+    const updated = original.replace(/(decoration_overlay\s*\{[^}]*\})/g, block => {
+        const typeMatch = block.match(/overlay_type\s*=\s*([a-z0-9_]+)/i)
+        if(!typeMatch) return block
+        const overlayType = typeMatch[1].toLowerCase()
+        if(!MANAGED_OVERLAYS.has(overlayType)) return block
+        const desired = active.has(overlayType) ? 'true' : 'false'
+        return block.replace(/(show_decoration_overlay\s*=\s*)(true|false)/i, `$1${desired}`)
+    })
+    if(updated !== original){
+        fs.writeFileSync(layoutPath, updated, 'utf8')
+    }
+    return true
+}
+
 function applySeasonalGameAssets(instanceDir, date = new Date()){
     if(!instanceDir || !fs.existsSync(instanceDir)){
         return false
@@ -85,7 +116,8 @@ function applySeasonalGameAssets(instanceDir, date = new Date()){
     const mappings = [
         [path.join(srcDir, `${season}_icon_48.png`), path.join(instanceDir, 'config', 'customwindowtitle', 'icon.png')],
         [path.join(srcDir, `${season}_pack_64.png`), path.join(instanceDir, 'resourcepacks', 'Create_Bessen', 'pack.png')],
-        [path.join(srcDir, `${season}_bg.jpg`), path.join(instanceDir, 'config', 'fancymenu', 'assets', 'x1', 'bg.jpeg')]
+        [path.join(srcDir, `${season}_bg.jpg`), path.join(instanceDir, 'config', 'fancymenu', 'assets', 'x1', 'bg.jpeg')],
+        [path.join(srcDir, `${season}_panorama.png`), path.join(instanceDir, 'resourcepacks', 'Create_Bessen', 'assets', 'minecraft', 'textures', 'gui', 'title', 'background', 'panorama_overlay.png')]
     ]
 
     let applied = 0
@@ -96,6 +128,9 @@ function applySeasonalGameAssets(instanceDir, date = new Date()){
             fs.mkdirSync(destDir, { recursive: true })
         }
         fs.copyFileSync(src, dest)
+        applied++
+    }
+    if(applySeasonalFancyMenuOverlays(instanceDir, season)){
         applied++
     }
     return applied > 0
