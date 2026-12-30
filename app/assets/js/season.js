@@ -12,6 +12,12 @@ const REMOTE_SEASON_URL = 'https://pub-90c56f6957e64882a29f7ade2637578f.r2.dev/s
 
 let cachedRemoteOverride = null
 
+function getRemoteOverride(){
+    if(cachedRemoteOverride && VALID_SEASONS.has(cachedRemoteOverride)) return cachedRemoteOverride
+    const shared = (process.env.BESSEN_SEASON_REMOTE || '').trim().toLowerCase()
+    return VALID_SEASONS.has(shared) ? shared : null
+}
+
 function fetchRemoteSeasonOverride(timeoutMs = 2000){
     return new Promise(resolve => {
         const req = https.get(REMOTE_SEASON_URL + '?t=' + Date.now(), { timeout: timeoutMs }, res => {
@@ -26,6 +32,7 @@ function fetchRemoteSeasonOverride(timeoutMs = 2000){
                     const data = JSON.parse(raw)
                     const val = typeof data.override === 'string' ? data.override.trim().toLowerCase() : null
                     cachedRemoteOverride = (val && VALID_SEASONS.has(val)) ? val : null
+                    process.env.BESSEN_SEASON_REMOTE = cachedRemoteOverride || ''
                 } catch (_) {
                     // ignore malformed JSON
                 }
@@ -45,7 +52,8 @@ function fetchRemoteSeasonOverride(timeoutMs = 2000){
 function getCurrentSeason(date = new Date()){
     const envOverride = (process.env.BESSEN_SEASON || '').trim().toLowerCase()
     if(VALID_SEASONS.has(envOverride)) return envOverride
-    if(cachedRemoteOverride && VALID_SEASONS.has(cachedRemoteOverride)) return cachedRemoteOverride
+    const remoteOverride = getRemoteOverride()
+    if(remoteOverride) return remoteOverride
 
     const month = date.getMonth() + 1 // 1..12
     const day = date.getDate() // 1..31
