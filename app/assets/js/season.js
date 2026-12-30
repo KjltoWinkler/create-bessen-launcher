@@ -1,8 +1,52 @@
 // Automatic seasonal branding helper (special events + meteorological seasons)
+// Priority: BESSEN_SEASON env -> remote R2 season.json -> local date
 // Birthday: Aug 8 | Halloween: Oct 15 – Nov 2
 // Spring: Mar–May | Summer: Jun–Aug | Autumn: Sep–Nov | Winter: Dec–Feb
 
+const fs = require('fs')
+const https = require('https')
+const path = require('path')
+
+const VALID_SEASONS = new Set(['spring', 'summer', 'autumn', 'winter', 'halloween', 'birthday'])
+const REMOTE_SEASON_URL = 'https://pub-90c56f6957e64882a29f7ade2637578f.r2.dev/season.json'
+
+let cachedRemoteOverride = null
+
+function fetchRemoteSeasonOverride(timeoutMs = 2000){
+    return new Promise(resolve => {
+        const req = https.get(REMOTE_SEASON_URL + '?t=' + Date.now(), { timeout: timeoutMs }, res => {
+            if(res.statusCode !== 200){
+                res.resume()
+                return resolve(cachedRemoteOverride)
+            }
+            let raw = ''
+            res.on('data', chunk => { raw += chunk })
+            res.on('end', () => {
+                try {
+                    const data = JSON.parse(raw)
+                    const val = typeof data.override === 'string' ? data.override.trim().toLowerCase() : null
+                    cachedRemoteOverride = (val && VALID_SEASONS.has(val)) ? val : null
+                } catch (_) {
+                    // ignore malformed JSON
+                }
+                resolve(cachedRemoteOverride)
+            })
+        })
+        req.on('timeout', () => {
+            req.destroy()
+            resolve(cachedRemoteOverride)
+        })
+        req.on('error', () => {
+            resolve(cachedRemoteOverride)
+        })
+    })
+}
+
 function getCurrentSeason(date = new Date()){
+    const envOverride = (process.env.BESSEN_SEASON || '').trim().toLowerCase()
+    if(VALID_SEASONS.has(envOverride)) return envOverride
+    if(cachedRemoteOverride && VALID_SEASONS.has(cachedRemoteOverride)) return cachedRemoteOverride
+
     const month = date.getMonth() + 1 // 1..12
     const day = date.getDate() // 1..31
     if(month === 8 && day === 8) return 'birthday'
@@ -23,9 +67,6 @@ function getSeasonalBranding(date = new Date()){
         banner: `assets/images/seasons/${season}_banner.webp`
     }
 }
-
-const fs = require('fs')
-const path = require('path')
 
 function applySeasonalGameAssets(instanceDir, date = new Date()){
     if(!instanceDir || !fs.existsSync(instanceDir)){
@@ -55,5 +96,6 @@ function applySeasonalGameAssets(instanceDir, date = new Date()){
 module.exports = {
     getCurrentSeason,
     getSeasonalBranding,
-    applySeasonalGameAssets
+    applySeasonalGameAssets,
+    fetchRemoteSeasonOverride
 }

@@ -242,7 +242,7 @@ function updateSelectedAccount(authUser){
 }
 updateSelectedAccount(ConfigManager.getSelectedAccount())
 
-const { getSeasonalBranding, applySeasonalGameAssets } = require(path.join(__dirname, 'assets', 'js', 'season'))
+const { getSeasonalBranding, applySeasonalGameAssets, fetchRemoteSeasonOverride } = require(path.join(__dirname, 'assets', 'js', 'season'))
 
 const SERVER_BRANDING = {
     'incoming-1.21.1': {
@@ -301,6 +301,9 @@ function updateSelectedServer(serv){
 }
 document.addEventListener('DOMContentLoaded', () => {
     window.applyServerBranding(ConfigManager.getSelectedServer())
+    fetchRemoteSeasonOverride().then(() => {
+        window.applyServerBranding(ConfigManager.getSelectedServer())
+    })
 })
 // Real text is set in uibinder.js on distributionIndexDone.
 server_selection_button.innerHTML = '&#8226; ' + Lang.queryJS('landing.selectedServer.loading')
@@ -798,6 +801,7 @@ async function dlAsync(login = true) {
         try {
             window.ModrinthImporter.ensureDefaultResourcePack(serv.rawServer.id)
             if(serv.rawServer.id === 'create-bessen-1.21.1'){
+                await fetchRemoteSeasonOverride()
                 const instDir = path.join(ConfigManager.getInstanceDirectory(), serv.rawServer.id)
                 applySeasonalGameAssets(instDir)
             }

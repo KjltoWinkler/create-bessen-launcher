@@ -16,7 +16,7 @@ const { pathToFileURL }                 = require('url')
 const { AZURE_CLIENT_ID, MSFT_OPCODE, MSFT_REPLY_TYPE, MSFT_ERROR, SHELL_OPCODE } = require('./app/assets/js/ipcconstants')
 const LangLoader                        = require('./app/assets/js/langloader')
 const LinuxUpdater                      = require('./app/assets/js/linuxupdater')
-const { getCurrentSeason }              = require('./app/assets/js/season')
+const { getCurrentSeason, fetchRemoteSeasonOverride } = require('./app/assets/js/season')
 
 // Setup Lang
 LangLoader.setupLanguage()
@@ -379,7 +379,10 @@ function getPlatformIcon(filename){
     return path.join(__dirname, 'app', 'assets', 'images', `${filename}.${ext}`)
 }
 
-app.on('ready', createWindow)
+app.on('ready', async () => {
+    await fetchRemoteSeasonOverride()
+    createWindow()
+})
 app.on('ready', createMenu)
 
 app.on('window-all-closed', () => {
