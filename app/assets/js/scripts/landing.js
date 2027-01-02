@@ -134,7 +134,7 @@ async function promptModrinthImportIfNeeded() {
     await new Promise(resolve => {
         setOverlayContent(
             'Modrinth-Profil gefunden',
-            `Das Modrinth-Profil „${profile.name}“ wurde gefunden. Möchtest du deine persönlichen Einstellungen (options.txt, Shader, Serverliste), Wegpunkte (JourneyMap), Schematics, Welten und Screenshots in den Create Bessen Launcher übernehmen?\n\nMods, Mod-Configs und Resourcepacks werden weiterhin automatisch vom Server geladen.`,
+            `Das Modrinth-Profil „${profile.name}“ wurde gefunden. Möchtest du deine persönlichen Einstellungen (options.txt, Shader, Serverliste), Wegpunkte (JourneyMap), Schematics, Welten und Screenshots in den Winkel Launcher übernehmen?\n\nMods, Mod-Configs und Resourcepacks werden weiterhin automatisch vom Server geladen.`,
             'Ja, importieren',
             'Nein, Standard verwenden'
         )
@@ -848,7 +848,7 @@ async function dlAsync(login = true) {
                 if(fallbackTimer) clearTimeout(fallbackTimer)
                 loadCompleted = true
                 if(hasRPC){
-                    DiscordWrapper.updateDetails('Im Create Bessen Launcher')
+                    DiscordWrapper.updateDetails('Im Winkel Launcher')
                 }
                 proc = null
                 setGameRunningState(false)

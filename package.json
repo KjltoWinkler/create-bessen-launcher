@@ -1,8 +1,8 @@
 {
   "name": "create-bessen-launcher",
-  "version": "1.0.23",
-  "productName": "Create Bessen Launcher",
-  "description": "Create Bessen Modpack Launcher",
+  "version": "1.0.24",
+  "productName": "Winkel Launcher",
+  "description": "Winkel Modpack Launcher",
   "author": "Daniel Scalzi (https://github.com/dscalzi/)",
   "license": "UNLICENSED",
   "homepage": "https://github.com/KjltoWinkler/create-bessen-launcher",

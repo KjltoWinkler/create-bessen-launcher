@@ -121,8 +121,8 @@ function showUpdateUI(info){
     shownUpdatePromptVersion = version
 
     const desc = version
-        ? `Version ${version} des Create Bessen Launchers ist bereit. Möchtest du das Update jetzt installieren?`
-        : 'Eine neue Version des Create Bessen Launchers ist bereit. Möchtest du das Update jetzt installieren?'
+        ? `Version ${version} des Winkel Launchers ist bereit. Möchtest du das Update jetzt installieren?`
+        : 'Eine neue Version des Winkel Launchers ist bereit. Möchtest du das Update jetzt installieren?'
 
     setOverlayContent(
         'Launcher-Update verfügbar',

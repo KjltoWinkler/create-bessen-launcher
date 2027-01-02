@@ -1,7 +1,7 @@
 # Custom Language File for Launcher Customizer
 
 [ejs.app]
-title = "Create Bessen Launcher"
+title = "Winkel Launcher"
 
 [ejs.landing]
 mediaGitHubURL = "https://github.com/KjltoWinkler/create-bessen-launcher"
@@ -15,6 +15,6 @@ sourceGithubLink = "https://github.com/KjltoWinkler/create-bessen-launcher"
 supportLink = "https://github.com/KjltoWinkler/create-bessen-launcher/issues"
 
 [ejs.welcome]
-welcomeHeader = "WILLKOMMEN BEI CREATE BESSEN"
-welcomeDescription = "Willkommen im offiziellen Create Bessen Launcher! Alle Mods, Configs, Resourcepacks und Updates werden hier automatisch für dich verwaltet. Kein manuelles Herunterladen oder Austauschen von Dateien mehr – einfach einloggen, starten und gemeinsam bauen, tüfteln und überleben."
+welcomeHeader = "WILLKOMMEN IM WINKEL LAUNCHER"
+welcomeDescription = "Willkommen im Winkel Launcher! Alle Mods, Configs, Resourcepacks und Updates für unsere Server-Projekte werden hier automatisch für dich verwaltet. Einfach Server auswählen, einloggen und losspielen."
 welcomeDescCTA = "Nur noch ein paar Klicks bis zum Server."

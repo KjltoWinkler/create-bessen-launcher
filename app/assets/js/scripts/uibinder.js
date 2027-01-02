@@ -152,7 +152,7 @@ async function showMainUI(data){
     const initialServer = data.getServerById(ConfigManager.getSelectedServer())
     updateSelectedServer(initialServer)
     if(data.rawDistribution.discord != null && initialServer?.rawServer.discord != null){
-        DiscordWrapper.initRPC(data.rawDistribution.discord, initialServer.rawServer.discord, 'Im Create Bessen Launcher')
+        DiscordWrapper.initRPC(data.rawDistribution.discord, initialServer.rawServer.discord, 'Im Winkel Launcher')
         hasRPC = true
     }
     refreshServerStatus()
@@ -225,7 +225,7 @@ function onDistroRefresh(data){
     const selServ = data.getServerById(ConfigManager.getSelectedServer())
     updateSelectedServer(selServ)
     if(data.rawDistribution.discord != null && selServ?.rawServer.discord != null && !hasRPC){
-        DiscordWrapper.initRPC(data.rawDistribution.discord, selServ.rawServer.discord, 'Im Create Bessen Launcher')
+        DiscordWrapper.initRPC(data.rawDistribution.discord, selServ.rawServer.discord, 'Im Winkel Launcher')
         hasRPC = true
     }
     refreshServerStatus()
