@@ -293,6 +293,13 @@ function updateSelectedServer(serv){
     ConfigManager.setSelectedServer(serverId)
     ConfigManager.save()
     window.applyServerBranding(serverId)
+    if(hasRPC && serv != null && serv.rawServer.discord != null){
+        DistroAPI.getDistribution().then(d => {
+            if(d?.rawDistribution?.discord != null){
+                DiscordWrapper.initRPC(d.rawDistribution.discord, serv.rawServer.discord, 'Im Winkel Launcher')
+            }
+        }).catch(() => {})
+    }
     server_selection_button.innerHTML = '&#8226; ' + (serv != null ? serv.rawServer.name : Lang.queryJS('landing.noSelection'))
     if(getCurrentView() === VIEWS.settings){
         animateSettingsTabRefresh()

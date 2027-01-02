@@ -15,6 +15,10 @@ exports.initRPC = function(genSettings, servSettings, initialDetails = Lang.quer
     if(client != null){
         activity.details = initialDetails
         activity.state = Lang.queryJS('discord.state', {shortId: servSettings.shortId})
+        activity.largeImageKey = servSettings.largeImageKey
+        activity.largeImageText = servSettings.largeImageText
+        activity.smallImageKey = genSettings.smallImageKey
+        activity.smallImageText = genSettings.smallImageText
         if(isReady){
             client.setActivity(activity).catch(() => {})
         }
