@@ -58,7 +58,7 @@ function getCurrentView(){
 }
 
 const SERVER_BG_FOLDERS = {
-    'incoming-1.21.1': 'backgrounds_incoming'
+    'project-promise-1.21.1': 'backgrounds_project_promise'
 }
 let bgSlideshowInterval = null
 let currentBgFolder = null

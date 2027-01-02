@@ -245,10 +245,10 @@ updateSelectedAccount(ConfigManager.getSelectedAccount())
 const { getSeasonalBranding, applySeasonalGameAssets, fetchRemoteSeasonOverride } = require(path.join(__dirname, 'assets', 'js', 'season'))
 
 const SERVER_BRANDING = {
-    'incoming-1.21.1': {
-        sealCircle: 'assets/images/SealCircle_incoming.png',
-        loadingSeal: 'assets/images/LoadingSeal_incoming.png',
-        loadingText: 'assets/images/LoadingText_incoming.png'
+    'project-promise-1.21.1': {
+        sealCircle: 'assets/images/SealCircle_project_promise.png',
+        loadingSeal: 'assets/images/LoadingSeal_project_promise.png',
+        loadingText: 'assets/images/LoadingText.png'
     }
 }
 
